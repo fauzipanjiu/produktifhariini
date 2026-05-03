@@ -1,0 +1,2332 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>produktifhariini | Sync & Planning</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="shortcut icon" href="icon.svg">
+    <meta name="theme-color" content="#4F46E5">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <style>
+        :root {
+            /* Light Theme Variables */
+            --bg-body: #F3F4F6;
+            --bg-surface: #FFFFFF;
+            --bg-element: #F9FAFB;
+            --border: #E5E7EB;
+            --border-highlight: #D1D5DB;
+            --text-main: #111827;
+            --text-muted: #6B7280;
+            --accent-primary: #4F46E5;
+            --accent-gradient: linear-gradient(135deg, #4F46E5 0%, #9333EA 100%);
+            --accent-success: #10B981;
+            --accent-warning: #F59E0B;
+            --accent-danger: #EF4444;
+            --radius-lg: 24px;
+            --radius-md: 16px;
+            --radius-sm: 8px;
+            --shadow-soft: 0 10px 40px -10px rgba(0, 0, 0, 0.08);
+            --shadow-hover: 0 20px 40px -10px rgba(79, 70, 229, 0.2);
+            --shadow-danger: 0 10px 30px -10px rgba(239, 68, 68, 0.4);
+            --shadow-danger: 0 10px 30px -10px rgba(239, 68, 68, 0.4);
+        }
+
+        [data-theme="dark"] {
+            --bg-body: #111827;
+            --bg-surface: #1F2937;
+            --bg-element: #374151;
+            --text-main: #F9FAFB;
+            --text-muted: #9CA3AF;
+            --border: #4B5563;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            overflow-x: hidden;
+            transition: padding 0.5s ease, background-color 0.5s ease;
+            position: relative;
+            z-index: 0;
+        }
+
+        body::before, body::after {
+            content: '';
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: -1;
+            animation: floatBlob 10s infinite alternate ease-in-out;
+        }
+        body::before {
+            width: 400px; height: 400px;
+            background: rgba(79, 70, 229, 0.15);
+            top: -100px; left: -100px;
+        }
+        body::after {
+            width: 500px; height: 500px;
+            background: rgba(147, 51, 234, 0.1);
+            bottom: -150px; right: -100px;
+            animation-delay: -5s;
+        }
+        @keyframes floatBlob {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(30px, 50px) scale(1.1); }
+        }
+
+        /* Top Controls */
+        .top-controls {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            display: flex;
+            gap: 12px;
+            z-index: 100;
+            align-items: center;
+        }
+
+        .lang-switch {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            display: flex;
+            padding: 4px;
+            box-shadow: var(--shadow-soft);
+        }
+
+        .lang-btn {
+            padding: 6px 14px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 16px;
+            color: var(--text-muted);
+            transition: all 0.2s;
+        }
+
+        .lang-btn.active {
+            background: var(--accent-gradient);
+            color: white;
+            box-shadow: 0 2px 10px rgba(79, 70, 229, 0.3);
+        }
+
+        /* Full Screen Transitions */
+        body.workspace-mode {
+            padding: 0;
+            background-color: var(--bg-element);
+            align-items: flex-start; /* Ensure top-align in workspace mode */
+        }
+
+        .app-container {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 540px; 
+            min-height: 540px;
+            padding: 48px;
+            box-shadow: var(--shadow-soft);
+            transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto; /* Enable inner scroll just in case */
+        }
+
+        .app-container.workspace-mode {
+            max-width: 100vw;
+            min-height: 100vh;
+            border-radius: 0;
+            border: none;
+            box-shadow: none;
+        }
+
+        .view {
+            display: none;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: slideUpFade 0.6s forwards cubic-bezier(0.16, 1, 0.3, 1);
+            flex-direction: column;
+        }
+
+        .view.active {
+            display: flex;
+        }
+
+        @keyframes slideUpFade {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Typography */
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+
+        .gradient-text {
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+            margin-bottom: 32px;
+            line-height: 1.5;
+        }
+
+        /* Inputs & Flow */
+        .input-group {
+            margin-bottom: 24px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        input[type="text"], input[type="number"], textarea, select {
+            width: 100%;
+            background: var(--bg-element);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 16px;
+            border-radius: var(--radius-md);
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        input[type="text"]:focus, input[type="number"]:focus, textarea:focus, select:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+            background: var(--bg-surface);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: var(--accent-gradient);
+            color: #fff;
+            border: none;
+            padding: 16px 24px;
+            border-radius: var(--radius-md);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-top: auto; 
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-danger {
+            background: var(--accent-danger);
+            color: #fff;
+            border: none;
+            padding: 16px 24px;
+            border-radius: var(--radius-md);
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            box-shadow: var(--shadow-danger);
+        }
+
+        .btn-danger:hover {
+            background: #DC2626; /* Darker red */
+            transform: translateY(-2px);
+            box-shadow: 0 15px 35px -10px rgba(239, 68, 68, 0.5);
+        }
+
+        .btn-danger:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            padding: 14px 24px;
+            border-radius: var(--radius-md);
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-element);
+            border-color: var(--border-highlight);
+        }
+
+        /* Check-in Moods */
+        .mood-selector {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .mood-card {
+            background: var(--bg-surface);
+            border: 2px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .mood-card:hover {
+            border-color: var(--accent-primary);
+            background: rgba(79, 70, 229, 0.02);
+            transform: translateY(-2px);
+        }
+
+        .mood-card.selected {
+            border-color: var(--accent-primary);
+            background: rgba(79, 70, 229, 0.05);
+            box-shadow: 0 4px 15px rgba(79, 70, 229, 0.1);
+        }
+
+        .mood-emoji {
+            font-size: 2.2rem;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .mood-card .mood-lbl {
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        /* Workspace Layout */
+        .workspace-layout {
+            display: grid;
+            grid-template-columns: 2.5fr 1fr;
+            gap: 40px;
+            /* Allow auto height so nothing is ever clipped! */
+            height: auto; 
+            padding-bottom: 40px;
+        }
+
+        .main-panel {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Task List */
+        .task-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+            max-height: 60vh; /* Allow generous scrolling internally */
+            padding-right: 8px;
+            margin-bottom: 16px;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-highlight); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        .task-item {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s ease;
+            animation: slideIn 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+            position: relative;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .task-item:hover {
+            border-color: var(--border-highlight);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.05);
+        }
+
+        .sortable-ghost {
+            opacity: 0.4;
+            background: var(--bg-element);
+            border: 2px dashed var(--accent-primary);
+            box-shadow: none !important;
+        }
+        
+        .drag-handle {
+            opacity: 0.3;
+            transition: opacity 0.2s, color 0.2s;
+            cursor: grab;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            user-select: none;
+        }
+
+        .task-item:hover .drag-handle {
+            opacity: 0.8;
+            color: var(--accent-primary);
+        }
+
+        .task-content { flex: 1 1 0; min-width: 0; }
+        
+        .task-text {
+            font-size: 1.05rem;
+            color: var(--text-main);
+            font-weight: 500;
+            transition: all 0.2s;
+            padding: 4px 8px;
+            margin-left: -8px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            outline: none;
+            word-wrap: break-word;
+        }
+
+        .task-text[contenteditable="true"]:focus {
+            background: var(--bg-element);
+            border-color: var(--accent-primary);
+        }
+
+        .task-meta {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 6px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .icon-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1.1rem;
+        }
+
+        .icon-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .icon-btn.done:hover { background: var(--accent-success); color: white; border-color: var(--accent-success); }
+        .icon-btn.delay:hover { background: var(--accent-warning); color: white; border-color: var(--accent-warning); }
+        .icon-btn.delete:hover { background: var(--accent-danger); color: white; border-color: var(--accent-danger); }
+
+        .task-item.status-done {
+            border-color: #A7F3D0;
+            background: #F0FDF4;
+        }
+        .task-item.status-done .task-text {
+            text-decoration: line-through;
+            color: #10B981;
+        }
+        .task-item.status-done .icon-btn.done {
+            background: var(--accent-success);
+            color: white;
+            border-color: var(--accent-success);
+        }
+
+        .task-item.status-delayed {
+            border-color: #FDE68A;
+            background: #FFFBEB;
+        }
+        .task-item.status-delayed .task-text {
+            color: var(--accent-warning);
+            font-style: italic;
+        }
+        .task-item.status-delayed .icon-btn.delay {
+            background: var(--accent-warning);
+            color: white;
+            border-color: var(--accent-warning);
+        }
+        
+        .task-item.status-in_progress {
+            border-color: var(--accent-primary);
+            background: rgba(79, 70, 229, 0.02);
+            box-shadow: inset 4px 0 0 var(--accent-primary);
+        }
+
+        .add-task-form {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            width: 100%;
+            flex-wrap: wrap;
+        }
+        .add-task-form input, .add-task-form select {
+            padding: 16px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+            transition: all 0.3s;
+            margin-bottom: 0;
+            font-size: 1rem;
+            background: var(--bg-element);
+            color: var(--text-main);
+        }
+        .add-task-form input:focus, .add-task-form select:focus {
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+            border-color: var(--accent-primary);
+            background: var(--bg-surface);
+        }
+        .add-task-form button {
+            width: 56px;
+            border-radius: var(--radius-md);
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            padding: 0;
+        }
+
+        /* Sidebar Stats */
+        .stats-panel {
+            background: var(--bg-surface);
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow-soft);
+            height: fit-content; /* Ensure it wraps contents neatly */
+        }
+
+        .progress-circle-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 32px;
+            position: relative;
+        }
+
+        .progress-circle {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: conic-gradient(var(--accent-primary) 0%, var(--bg-element) 0%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            transition: background 1s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        .progress-inner {
+            width: 150px;
+            height: 150px;
+            background: var(--bg-surface);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.02);
+        }
+
+        .progress-value {
+            font-size: 3rem;
+            font-weight: 800;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1;
+        }
+        
+        .progress-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 4px;
+            font-weight: 600;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+        .stat-box {
+            text-align: center;
+            padding: 20px;
+            background: var(--bg-element);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+        }
+        .stat-box .num {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        .stat-box .lbl {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        /* Recap Area */
+        .recap-box {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-soft);
+        }
+
+        .recap-box h3 {
+            font-size: 1.25rem;
+            margin-bottom: 20px;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .suggestion-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 16px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+        .suggestion-item i {
+            color: var(--accent-warning);
+            margin-top: 2px;
+            font-size: 1.4rem;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .date-display {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-muted);
+            background: var(--bg-surface);
+            padding: 12px 20px;
+            border-radius: 24px;
+            font-size: 1rem;
+            font-weight: 500;
+            border: 1px solid var(--border);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        /* Responsive Mobile Handling */
+        @media (max-width: 900px) {
+            .app-container, .app-container.workspace-mode {
+                padding: 24px;
+                border-radius: 0;
+                min-height: 100vh;
+                height: auto; 
+            }
+            body, body.workspace-mode { padding: 0; }
+            .workspace-layout {
+                grid-template-columns: 1fr;
+            }
+            .task-list {
+                max-height: none; 
+            }
+            .top-bar {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .top-controls {
+                top: 16px;
+                right: 16px;
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Top Controls -->
+    <div class="top-controls">
+        <button class="icon-btn" id="theme-toggle" onclick="toggleTheme()" style="background: var(--bg-surface); width: 42px; height: 42px; border-radius: 50%; box-shadow: var(--shadow-soft); margin: 0; color: var(--text-main);">
+            <i class="ri-moon-line" id="theme-icon"></i>
+        </button>
+        <div class="lang-switch">
+            <span class="lang-btn active" onclick="setLang('id')">ID</span>
+            <span class="lang-btn" onclick="setLang('en')">EN</span>
+        </div>
+    </div>
+
+    <div class="app-container" id="app-container">
+        
+        <!-- SECTION 1: Check-in -->
+        <div id="view-checkin" class="view active">
+            <div class="brand-header" style="display: flex; align-items: center; gap: 12px; margin-bottom: 24px;">
+                <div style="width: 48px; height: 48px; border-radius: 12px; box-shadow: 0 6px 20px rgba(79, 70, 229, 0.25); flex-shrink: 0; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" style="width: 100%; height: 100%;">
+                      <defs>
+                        <linearGradient id="bgGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stop-color="#4F46E5"/><stop offset="100%" stop-color="#9333EA"/>
+                        </linearGradient>
+                      </defs>
+                      <rect width="512" height="512" fill="url(#bgGrad1)"/>
+                      <circle cx="256" cy="256" r="150" fill="none" stroke="#FFFFFF" stroke-width="20" stroke-opacity="0.15"/>
+                      <circle cx="256" cy="256" r="90" fill="none" stroke="#FFFFFF" stroke-width="20" stroke-opacity="0.3"/>
+                      <path d="M 170 260 L 230 320 L 360 170" fill="none" stroke="#FFFFFF" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+                      <path d="M 370 110 Q 390 110 390 90 Q 390 110 410 110 Q 390 110 390 130 Q 390 110 370 110 Z" fill="#F59E0B"/>
+                      <path d="M 110 370 Q 125 370 125 355 Q 125 370 140 370 Q 125 370 125 385 Q 125 370 110 370 Z" fill="#10B981"/>
+                    </svg>
+                </div>
+                <span style="font-size: 1.5rem; font-weight: 800; letter-spacing: -0.04em; color: var(--text-main);">produktif<span style="color: var(--accent-primary);">hariini</span><span style="color: var(--accent-warning); font-size: 1.8rem; line-height: 0;">.</span></span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                <div>
+                    <div class="realtime-clock" style="font-size: 1.5rem; font-weight: 700; color: var(--accent-primary); font-variant-numeric: tabular-nums; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;"><i class="ri-time-line"></i> <span>--:--:--</span></div>
+                    <h1 style="margin-bottom: 0;"><span class="gradient-text" id="checkin-greeting" data-i18n="title_checkin">Selamat Pagi!</span></h1>
+                </div>
+                <button class="btn-secondary" style="padding: 8px 16px; font-size: 0.9rem; white-space: nowrap;" onclick="openHistory()">
+                    <i class="ri-history-line"></i> <span data-i18n="btn_history">Riwayat</span>
+                </button>
+            </div>
+            <p class="subtitle" data-i18n="subtitle_checkin">Siapkan pikiranmu untuk hari yang produktif.</p>
+            
+            <div class="input-group">
+                <label data-i18n="lbl_vibe">Gimana perasaanmu hari ini?</label>
+                <div class="mood-selector">
+                    <div class="mood-card" onclick="selectMood(this, 'energetic')">
+                        <span class="mood-emoji">🚀</span>
+                        <span class="mood-lbl" data-i18n="vibe_1">Bersemangat</span>
+                    </div>
+                    <div class="mood-card" onclick="selectMood(this, 'coffee')">
+                        <span class="mood-emoji">☕</span>
+                        <span class="mood-lbl" data-i18n="vibe_2">Butuh Kopi</span>
+                    </div>
+                    <div class="mood-card" onclick="selectMood(this, 'zen')">
+                        <span class="mood-emoji">🧘‍♂️</span>
+                        <span class="mood-lbl" data-i18n="vibe_3">Mode Zen</span>
+                    </div>
+                    <div class="mood-card" onclick="selectMood(this, 'tired')">
+                        <span class="mood-emoji">🫠</span>
+                        <span class="mood-lbl" data-i18n="vibe_4">Agak Capek</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label data-i18n="lbl_notes">Ada apa di pikiranmu? (Opsional)</label>
+                <textarea id="morning-notes" data-i18n-ph="ph_notes" placeholder="Tuliskan apa saja di sini..."></textarea>
+            </div>
+
+            <button class="btn-primary" onclick="enterWorkspace()">
+                <span data-i18n="btn_enter">Masuk Workspace</span> <i class="ri-arrow-right-line" style="margin-left: 8px;"></i>
+            </button>
+        </div>
+
+        <!-- SECTION 2: Workspace / Dashboard -->
+        <div id="view-workspace" class="view">
+            <div class="top-bar">
+                <div>
+                    <div class="brand-header" style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
+                        <div style="width: 36px; height: 36px; border-radius: 10px; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2); flex-shrink: 0; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" style="width: 100%; height: 100%;">
+                              <defs>
+                                <linearGradient id="bgGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+                                  <stop offset="0%" stop-color="#4F46E5"/><stop offset="100%" stop-color="#9333EA"/>
+                                </linearGradient>
+                              </defs>
+                              <rect width="512" height="512" fill="url(#bgGrad2)"/>
+                              <circle cx="256" cy="256" r="150" fill="none" stroke="#FFFFFF" stroke-width="20" stroke-opacity="0.15"/>
+                              <circle cx="256" cy="256" r="90" fill="none" stroke="#FFFFFF" stroke-width="20" stroke-opacity="0.3"/>
+                              <path d="M 170 260 L 230 320 L 360 170" fill="none" stroke="#FFFFFF" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+                              <path d="M 370 110 Q 390 110 390 90 Q 390 110 410 110 Q 390 110 390 130 Q 390 110 370 110 Z" fill="#F59E0B"/>
+                              <path d="M 110 370 Q 125 370 125 355 Q 125 370 140 370 Q 125 370 125 385 Q 125 370 110 370 Z" fill="#10B981"/>
+                            </svg>
+                        </div>
+                        <span style="font-size: 1.25rem; font-weight: 800; letter-spacing: -0.04em; color: var(--text-main);">produktif<span style="color: var(--accent-primary);">hariini</span><span style="color: var(--accent-warning); font-size: 1.4rem; line-height: 0;">.</span></span>
+                    </div>
+                    <h1><span class="gradient-text" id="workspace-greeting" data-i18n="title_workspace">Mode Kerja Aktif</span> 🔥</h1>
+                    <p class="subtitle" style="margin-bottom: 0;" data-i18n="subtitle_workspace">Atur, eksekusi, dan selesaikan targetmu hari ini.</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn-secondary" style="padding: 10px 16px; font-size: 0.95rem; background: var(--bg-surface); white-space: nowrap;" onclick="openHistory('workspace')">
+                        <i class="ri-history-line"></i> <span data-i18n="btn_history">Riwayat</span>
+                    </button>
+                    <div class="work-timer date-display" style="color: var(--accent-primary); background: rgba(79, 70, 229, 0.05); border-color: rgba(79, 70, 229, 0.2);">
+                        <i class="ri-timer-line"></i> <span id="running-time" style="font-variant-numeric: tabular-nums; font-weight: 600;">00:00:00</span>
+                    </div>
+                    <div class="date-display">
+                        <i class="ri-calendar-line" style="color: var(--accent-primary);"></i> <span id="current-date">Today</span>
+                    </div>
+                    <button class="btn-secondary" id="btn-pause-work" style="padding: 12px 20px;" onclick="togglePause()">
+                        <i class="ri-pause-circle-line"></i> <span data-i18n="btn_pause">Pause / Break</span>
+                    </button>
+                    <!-- Prominent End Work Button at the top! -->
+                    <button class="btn-danger" style="padding: 12px 20px;" onclick="prepareCheckout()">
+                        <i class="ri-stop-circle-fill"></i> <span data-i18n="btn_pulang">Akhiri Kerjaan / Pulang</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="workspace-layout">
+                <!-- Left Panel: Tasks -->
+                <div class="main-panel">
+                    <div id="yesterday-analysis" style="display: none; background: var(--bg-element); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px; margin-bottom: 24px;">
+                        <h3 style="font-size: 1.1rem; margin-bottom: 12px; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                            <i class="ri-bar-chart-box-line" style="color: var(--accent-primary);"></i> <span data-i18n="lbl_analysis_title">Analisis Sesi Sebelumnya</span>
+                        </h3>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                            <div style="background: var(--bg-surface); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); text-align: center;">
+                                <div style="font-size: 0.85rem; color: var(--text-muted);" data-i18n="lbl_analysis_duration">Durasi Kerja</div>
+                                <div style="font-weight: 700; color: var(--text-main); font-size: 1.1rem;" id="analysis-duration">-</div>
+                            </div>
+                            <div style="background: var(--bg-surface); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); text-align: center;">
+                                <div style="font-size: 0.85rem; color: var(--text-muted);" data-i18n="lbl_analysis_tasks">Task Selesai</div>
+                                <div style="font-weight: 700; color: var(--accent-success); font-size: 1.1rem;" id="analysis-tasks">-</div>
+                            </div>
+                        </div>
+                        <div style="background: rgba(79, 70, 229, 0.05); border-left: 3px solid var(--accent-primary); padding: 10px 14px; font-size: 0.95rem; color: var(--text-main); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;">
+                            <div style="font-weight: 600; margin-bottom: 4px; color: var(--accent-primary);" data-i18n="lbl_analysis_insight">💡 Insight & Saran</div>
+                            <div id="analysis-suggestion" style="line-height: 1.5;"></div>
+                        </div>
+                    </div>
+
+                    <div id="carried-over-container" style="display: none; margin-bottom: 24px; padding: 16px; background: rgba(245, 158, 11, 0.05); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: var(--radius-md);">
+                        <div style="font-size: 1.05rem; font-weight: 600; color: var(--accent-warning); margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+                            <i class="ri-error-warning-line"></i> <span data-i18n="lbl_suggested_pending">Target Tertunda Sebelumnya</span>
+                        </div>
+                        <ul class="task-list" id="carried-over-list" style="max-height: none; margin-bottom: 0; gap: 8px;">
+                            <!-- Carried over tasks here -->
+                        </ul>
+                    </div>
+
+                    <div class="panel-title" data-i18n="lbl_goals">Target Hari Ini</div>
+                    
+                    <form class="add-task-form" onsubmit="addTask(event)">
+                        <input type="text" id="task-input" data-i18n-ph="ph_task" placeholder="Apa yang harus dikerjakan?" autocomplete="off" style="flex: 1 1 200px;">
+                        <input type="number" id="task-time-val" placeholder="0" min="1" style="width: 70px; flex: 0 0 auto;">
+                        <select id="task-time-unit" style="width: auto; flex: 0 0 auto; cursor: pointer;">
+                            <option value="m" data-i18n="unit_m">Menit</option>
+                            <option value="h" data-i18n="unit_h">Jam</option>
+                        </select>
+                        <button type="submit" class="btn-primary" style="flex: 0 0 auto;"><i class="ri-add-line"></i></button>
+                    </form>
+
+                    <div class="filter-tabs" style="margin-bottom: 16px; display: flex; gap: 16px;">
+                        <span style="color: var(--accent-primary); font-weight: 600; font-size: 0.95rem; cursor:pointer;" data-i18n="tab_all">Semua Target</span>
+                    </div>
+
+                    <ul class="task-list" id="task-list-container">
+                        <!-- Tasks generated by JS -->
+                    </ul>
+                    
+                    <div id="empty-state" style="text-align: center; padding: 60px 0; color: var(--text-muted); display: none;">
+                        <i class="ri-survey-line" style="font-size: 3.5rem; margin-bottom: 16px; opacity: 0.4; display:block;"></i>
+                        <span data-i18n="empty_tasks">Belum ada target nih. Coba tambahkan sesuatu!</span>
+                    </div>
+                </div>
+
+                <!-- Right Panel: Stats & Controls -->
+                <div class="stats-panel">
+                    <div>
+                        <div class="panel-title" style="justify-content: center; font-size: 1.1rem; color: var(--text-main);" data-i18n="lbl_progress">
+                            Progres Harian
+                        </div>
+                        
+                        <div class="progress-circle-container">
+                            <div class="progress-circle" id="workspace-progress-circle">
+                                <div class="progress-inner">
+                                    <span class="progress-value" id="workspace-progress-text">0%</span>
+                                    <span class="progress-label" data-i18n="lbl_done_circle">Selesai</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="stats-grid">
+                            <div class="stat-box">
+                                <div class="num" id="stat-done">0</div>
+                                <div class="lbl" data-i18n="lbl_completed">Selesai</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="num" id="stat-pending">0</div>
+                                <div class="lbl" data-i18n="lbl_pending">Tertunda</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Alternate End Work button at the bottom for convenience -->
+                    <button class="btn-danger" style="margin-top:24px; padding: 18px;" onclick="prepareCheckout()">
+                        <i class="ri-logout-box-r-line"></i> <span data-i18n="btn_pulang">Akhiri Kerjaan / Pulang</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 3: Recap / Checkout -->
+        <div id="view-checkout" class="view">
+            <h1><span class="gradient-text" data-i18n="title_checkout">Selesai Juga! 🎬</span></h1>
+            <p class="subtitle" data-i18n="subtitle_checkout">Ini dia ringkasan kerjamu hari ini.</p>
+
+            <div class="workspace-layout">
+                <div class="main-panel">
+                    
+                    <div class="work-timing-recap" style="display: flex; justify-content: space-between; background: var(--bg-element); padding: 20px; border-radius: var(--radius-md); margin-bottom: 24px; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.02); flex-wrap: wrap; gap: 16px;">
+                        <div>
+                            <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px;" data-i18n="lbl_start_time">Mulai Kerja</div>
+                            <div style="font-weight: 600; color: var(--text-main); font-size: 1.1rem; display: flex; align-items: center; gap: 6px;"><i class="ri-play-circle-line" style="color: var(--accent-primary);"></i> <span id="recap-start-time">-</span></div>
+                        </div>
+                        <div>
+                            <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px;" data-i18n="lbl_end_time">Selesai Kerja</div>
+                            <div style="font-weight: 600; color: var(--text-main); font-size: 1.1rem; display: flex; align-items: center; gap: 6px;"><i class="ri-stop-circle-line" style="color: var(--accent-danger);"></i> <span id="recap-end-time">-</span></div>
+                        </div>
+                        <div>
+                            <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px;" data-i18n="lbl_duration">Total Durasi</div>
+                            <div style="font-weight: 700; color: var(--accent-primary); font-size: 1.1rem; display: flex; align-items: center; gap: 6px;"><i class="ri-timer-line"></i> <span id="recap-duration">-</span></div>
+                        </div>
+                    </div>
+
+                    <!-- APPRECIATION BOX -->
+                    <div id="apre-box" style="background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: var(--radius-md); padding: 24px; margin-bottom: 24px; display: flex; gap: 20px; align-items: center; box-shadow: 0 4px 15px rgba(0,0,0,0.02);">
+                        <span style="font-size: 3.5rem;" id="apre-icon">🎉</span>
+                        <div>
+                            <h3 style="margin-bottom: 8px; color: var(--accent-success); font-size: 1.4rem;" id="apre-title">Luar Biasa!</h3>
+                            <p style="color: var(--text-muted); font-size: 1.05rem; line-height: 1.5;" id="apre-text">Kamu berhasil menyelesaikan semua target hari ini dengan sangat cemerlang. Kerja yang hebat!</p>
+                        </div>
+                    </div>
+
+                    <div class="recap-box">
+                        <h3><i class="ri-check-double-line" style="color: var(--accent-success);"></i> <span data-i18n="lbl_highlights">Rekapan: Berhasil Diselesaikan</span></h3>
+                        <ul class="task-list" id="recap-done-list" style="max-height: 250px; flex: none;"></ul>
+                    </div>
+
+                    <div class="recap-box">
+                        <h3><i class="ri-cup-line" style="color: var(--accent-warning);"></i> <span data-i18n="lbl_pause_recap">Rekap Waktu Istirahat</span></h3>
+                        <div id="recap-pause-list"></div>
+                    </div>
+
+                    <div class="recap-box">
+                        <h3><i class="ri-briefcase-4-fill" style="color: var(--accent-primary);"></i> <span data-i18n="lbl_suggestions">Agenda & Fokus Besok</span></h3>
+                        <div id="suggestions-list">
+                            <!-- Suggestions generated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stats-panel" style="justify-content: flex-start; gap: 24px;">
+                    <div style="text-align: center; padding-top: 16px;">
+                        <span style="font-size: 5rem; font-weight: 800; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height:1;" id="final-score">0%</span>
+                        <div style="color: var(--text-muted); text-transform: uppercase; font-size: 1rem; letter-spacing: 2px; font-weight: 600; margin-top: 8px;" data-i18n="lbl_comp_rate">Persentase Selesai</div>
+                    </div>
+
+                    <!-- AFTER WORK SUGGESTION -->
+                    <div style="background: rgba(245, 158, 11, 0.05); border: 1px solid rgba(245, 158, 11, 0.2); border-radius: var(--radius-md); padding: 24px; margin-top: 16px;">
+                        <div style="font-weight: 700; color: var(--accent-warning); margin-bottom: 12px; font-size: 1.1rem; display:flex; align-items:center; gap:8px;">
+                            <i class="ri-cup-fill"></i> <span data-i18n="lbl_afterwork">Saran Lepas Penat</span>
+                        </div>
+                        <div id="afterwork-suggestion" style="color: var(--text-main); font-size: 1.05rem; line-height: 1.6; font-weight: 500;">
+                            <!-- Random Tip Here -->
+                        </div>
+                    </div>
+
+                    <div class="input-group" style="margin-bottom: 0px; margin-top: 16px;">
+                        <label data-i18n="lbl_reflection">Refleksi Akhir / Jurnal</label>
+                        <textarea id="evening-notes" data-i18n-ph="ph_reflection" placeholder="Apa yang berjalan baik? Apa yang bisa lebih baik lagi?" style="min-height: 80px;"></textarea>
+                    </div>
+
+                    <button class="btn-primary" style="margin-top: auto;" onclick="finishDay()">
+                        <span data-i18n="btn_end">Simpan & Mulai Istirahat</span> <i class="ri-power-line" style="margin-left: 8px;"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 4: Done Screen -->
+        <div id="view-done" class="view" style="text-align: center; justify-content: center; align-items: center; min-height: 50vh;">
+            <div style="font-size: 6rem; margin-bottom: 24px; animation: float 3s ease-in-out infinite;">🎧</div>
+            <h1 data-i18n="title_done">Kerja Bagus Hari Ini.</h1>
+            <p class="subtitle" style="font-size: 1.15rem; max-width: 500px; margin: 0 auto 40px;" data-i18n="subtitle_done">Jurnalmu tersimpan. Sekarang waktunya melepaskan diri dari kerjaan dan selamat beristirahat.</p>
+            <button class="btn-secondary" style="padding: 16px 32px;" onclick="location.reload()">
+                <span data-i18n="btn_restart">Mulai Sesi Baru</span>
+            </button>
+        </div>
+
+        <!-- SECTION 5: History -->
+        <div id="view-history" class="view">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                <h1><span class="gradient-text" data-i18n="title_history">Riwayat Jurnal</span> 📚</h1>
+                <div>
+                    <button class="btn-danger" style="padding: 8px 12px; font-size: 0.9rem; margin-right: 8px; box-shadow: none;" onclick="clearHistory()" title="Clear History">
+                        <i class="ri-delete-bin-line"></i>
+                    </button>
+                    <button class="btn-secondary" style="padding: 8px 16px; font-size: 0.9rem;" onclick="closeHistory()">
+                        <i class="ri-arrow-left-line"></i> <span data-i18n="btn_back">Kembali</span>
+                    </button>
+                </div>
+            </div>
+            <div class="history-list" id="history-list-container" style="overflow-y: auto; max-height: 60vh; display: flex; flex-direction: column; gap: 16px; padding-right: 8px;">
+                <!-- History Items -->
+            </div>
+            <div id="history-empty" style="text-align: center; padding: 40px 0; color: var(--text-muted); display: none;">
+                <i class="ri-history-line" style="font-size: 3.5rem; margin-bottom: 16px; opacity: 0.4; display:block;"></i>
+                <span data-i18n="empty_history">Belum ada riwayat jurnal.</span>
+            </div>
+        </div>
+
+        <div style="text-align: center; color: var(--text-muted); font-size: 0.85rem; margin-top: auto; padding-top: 32px;">
+            Crafted by <a href="https://www.linkedin.com/in/ahmadfauzi23/" target="_blank" style="color: var(--accent-primary); font-weight: 600; text-decoration: none;">Ahmad Fauzi</a>
+        </div>
+    </div>
+
+    <script>
+        // Theme Logic
+        function setTheme(isDark) {
+            if (isDark) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.getElementById('theme-icon').className = 'ri-sun-line';
+                localStorage.setItem('presensi_theme', 'dark');
+            } else {
+                document.documentElement.removeAttribute('data-theme');
+                document.getElementById('theme-icon').className = 'ri-moon-line';
+                localStorage.setItem('presensi_theme', 'light');
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            setTheme(!isDark);
+        }
+
+        const savedTheme = localStorage.getItem('presensi_theme');
+        if (savedTheme) {
+            setTheme(savedTheme === 'dark');
+        } else {
+            const hour = new Date().getHours();
+            if (hour >= 18 || hour < 6) {
+                setTheme(true);
+            }
+        }
+
+        // --- TRANSLATIONS (I18N) ---
+        const dict = {
+            en: {
+                lbl_analysis_title: "Last Session Analysis",
+                lbl_analysis_duration: "Work Duration",
+                lbl_analysis_tasks: "Tasks Completed",
+                lbl_analysis_insight: "💡 Insights & Tips",
+                btn_history: "History",
+                title_history: "Journal History",
+                btn_back: "Back",
+                empty_history: "No journal history yet.",
+                lbl_morning: "Morning Notes",
+                lbl_evening: "Evening Notes",
+                lbl_tasks_done: "Tasks Done",
+                lbl_tasks_pending: "Pending Tasks",
+                lbl_carried_over: "Pending from yesterday",
+                lbl_suggested_pending: "Previously Pending Targets",
+                clear_history: "Clear History",
+                title_checkin: "Good Morning!",
+                title_checkin_morning: "Good Morning!",
+                title_checkin_afternoon: "Good Afternoon!",
+                title_checkin_evening: "Good Evening!",
+                title_checkin_night: "Good Night!",
+                subtitle_checkin: "Set up your headspace for a productive day.",
+                lbl_vibe: "How's your vibe today?",
+                vibe_1: "Energetic",
+                vibe_2: "Needs Coffee",
+                vibe_3: "Zen Mode",
+                vibe_4: "Tired",
+                lbl_notes: "What's on your mind? (Optional)",
+                ph_notes: "Drop any early morning thoughts here...",
+                btn_enter: "Enter Workspace",
+                title_workspace: "Mode Kerja On",
+                subtitle_workspace: "Organize, execute, and conquer the day.",
+                lbl_goals: "Your Goals Today",
+                ph_task: "What needs to be done? Press Enter...",
+                ph_task_time: "Time (opt)",
+                unit_m: "Mins",
+                unit_h: "Hrs",
+                lbl_start_time: "Start Time",
+                lbl_end_time: "End Time",
+                lbl_duration: "Duration",
+                tab_all: "All Targets",
+                empty_tasks: "No targets set yet. Start adding some!",
+                lbl_progress: "Daily Progress",
+                lbl_done_circle: "Done",
+                lbl_completed: "Completed",
+                lbl_pending: "Pending",
+                btn_pulang: "End Work / Check Out",
+                title_checkout: "Day Wrapped! 🎬",
+                subtitle_checkout: "Here's your work recap for today.",
+                lbl_highlights: "Recap: Completed Tasks",
+                empty_done: "No tasks completed today. Tomorrow is a new day!",
+                lbl_suggestions: "Tomorrow's Agenda",
+                lbl_comp_rate: "Completion Rate",
+                lbl_reflection: "Closing Thoughts / Reflection",
+                ph_reflection: "What went well? What could be better?",
+                btn_end: "Save & Start Resting",
+                title_done: "Great Job Today.",
+                subtitle_done: "Your journal is saved. Now it's time to disconnect, recharge, and enjoy the rest of your day.",
+                btn_restart: "Start New Session",
+                tip_title: "Daily Tip",
+                tip_text: "Start tomorrow by tackling the hardest task first. Eat that frog!",
+                slate_title: "Clear slate!",
+                slate_desc: "You cleared all tasks today. Great progress!",
+                carry_title: "Carried over from today's list.",
+                snooze_meta: "Snoozed for tomorrow",
+                alert_mood: "Please select your mood first!",
+                lbl_afterwork: "After-Work Suggestion",
+                prompt_edit: "Edit task:",
+                btn_pause: "Pause",
+                btn_resume: "Resume",
+                prompt_pause_reason: "What are you pausing for? (e.g. Lunch, Bathroom)",
+                lbl_pause_recap: "Pause Recap",
+                empty_pause: "No pauses today.",
+                pause_reason_default: "Break",
+                besok_intro: "Based on tasks you couldn't finish today, here is your focus for tomorrow:",
+                apre_100_title: "Outstanding! 🎉",
+                apre_100_text: "You crushed all your targets today with a perfect 100%. Amazing work!",
+                apre_50_title: "Great Job! 👍",
+                apre_50_text: "You made solid progress today. Keep up the good momentum for tomorrow!",
+                apre_low_title: "Thanks for Showing Up ✨",
+                apre_low_text: "Today might have been tough, and that's okay. Rest up, we will try again tomorrow.",
+                afterwork_tips: [
+                    "👟 Take a 30-minute walk or light exercise. Give your body some movement after sitting all day.",
+                    "🎬 Watch an episode of your favorite show and relax.",
+                    "📖 Step away from screens, read a few chapters of a physical book or just close your eyes and breathe.",
+                    "🍽️ Cook or order some good food. You deserve a tasty reward today!",
+                    "🎧 Play your favorite music playlist out loud and vibe.",
+                    "🛀 Take a warm shower. It's the best way to signal your brain that work mode is officially over."
+                ]
+            },
+            id: {
+                lbl_analysis_title: "Analisis Sesi Sebelumnya",
+                lbl_analysis_duration: "Durasi Kerja",
+                lbl_analysis_tasks: "Task Selesai",
+                lbl_analysis_insight: "💡 Insight & Saran",
+                btn_history: "Yang Udah-Udah",
+                title_history: "Histori Pengerjaan",
+                btn_back: "Balik",
+                empty_history: "Belum ada histori nih. Gas kerjain sesuatu dulu!",
+                lbl_morning: "Curhatan Pagi",
+                lbl_evening: "Curhatan Closing",
+                lbl_tasks_done: "Udah Kelar",
+                lbl_tasks_pending: "Masih Gantung",
+                lbl_carried_over: "Sisaan kemaren",
+                lbl_suggested_pending: "Utang Kerjaan Kemaren",
+                clear_history: "Hapus Histori",
+                title_checkin: "Pagi, bosku! ☀️",
+                title_checkin_morning: "Met Pagi, chill dulu napa ☕",
+                title_checkin_afternoon: "Siang bolong gini tetep gas! 🔥",
+                title_checkin_evening: "Sore ngab, masih on? 🌇",
+                title_checkin_night: "Udah malem nih, santai dikit yak 🌙",
+                subtitle_checkin: "Siapin mental, tarik napas, mari kita bantai hari ini.",
+                lbl_vibe: "Lagi ngerasa gimana nih lo hari ini?",
+                vibe_1: "On Fire 🔥",
+                vibe_2: "Butuh Ngopi ☕",
+                vibe_3: "Lagi Kalem 🧘",
+                vibe_4: "Biasa, Jompo 🫠",
+                lbl_notes: "Lagi mikirin apa nih? (Boleh skip)",
+                ph_notes: "Curhat dikit boleh lah...",
+                btn_enter: "Gas Masuk Mode Kerja 🚀",
+                title_workspace: "Mode Tempur: ON ⚔️",
+                subtitle_workspace: "Tulis misi lo, bantai satu-satu sampe kelar.",
+                lbl_goals: "Misi Hari Ini",
+                ph_task: "Mau ngerjain apa ngab? (Ketik trus Enter)",
+                ph_task_time: "Berapa lama? (Opsional)",
+                unit_m: "Menit",
+                unit_h: "Jam",
+                lbl_start_time: "Mulai Ngegas",
+                lbl_end_time: "Keluar Kandang",
+                lbl_duration: "Total Nge-Grind",
+                tab_all: "Semua Misi",
+                empty_tasks: "Masih kosong melompong. Tambahin misi dulu dong boss!",
+                lbl_progress: "Progress Lo",
+                lbl_done_circle: "Kelar",
+                lbl_completed: "Kelar",
+                lbl_pending: "Gantung",
+                btn_pulang: "Cabut / Akhiri Sesi 🛑",
+                title_checkout: "Akhirnya Kelar Juga Bro! 🎬",
+                subtitle_checkout: "Nih rekap hasil keringet lo hari ini.",
+                lbl_highlights: "Yang Udah Lo Bantai:",
+                empty_done: "Yaelah blm ada yg kelar. Coba lagi besok yak!",
+                lbl_suggestions: "Utang Buat Besok",
+                lbl_comp_rate: "Rate Keberhasilan",
+                lbl_reflection: "Sesi Curhat Closing",
+                ph_reflection: "Gimana hari ini? Ada drama apa? Tumpahin aja.",
+                btn_end: "Save & Rebahan Time",
+                title_done: "Mantep, Lo Keren Hari Ini! 👏",
+                subtitle_done: "Data lo udah aman. Sekarang mending matiin laptop, guling-guling, dan nikmatin me-time lo.",
+                btn_restart: "Mulai Tempur Lagi",
+                tip_title: "Pro Tip Buat Lo",
+                tip_text: "Besok bantai kerjaan yg paling susah dulu aja, biar sisa harinya chill.",
+                slate_title: "Savage! Rata Semua! 🔥",
+                slate_desc: "Gila sih lo, semua kerjaan disapu bersih. Respect!",
+                carry_title: "Sisaan hari ini nih.",
+                snooze_meta: "Skip besok ah 🥱",
+                alert_mood: "Eh, pilih mood dulu dong boss sebelum gas!",
+                lbl_afterwork: "Ide Healing Biar Nggak Stress",
+                prompt_edit: "Edit misi lo:",
+                btn_pause: "Pause / Break",
+                btn_resume: "Lanjut Kerja",
+                prompt_pause_reason: "Mau ngapain nih? (misal: Makan siang, Ke toilet)",
+                lbl_pause_recap: "Rekap Waktu Istirahat",
+                empty_pause: "Wah, kerja terus gak ada istirahatnya!",
+                pause_reason_default: "Istirahat",
+                besok_intro: "Berhubung masih ada yg nyangkut, nih bekel kerjaan lo buat besok:",
+                apre_100_title: "Gacor Parah! 🎉",
+                apre_100_text: "Lo nyelesaiin 100% misi hari ini tanpa sisa! Bener-bener MVP sih hari ini.",
+                apre_50_title: "Lumayan Mantul! 👍",
+                apre_50_text: "Udah lumayan banyak yg kelar nih. Sisanya kita gas lagi besok yak, tenang aja!",
+                apre_low_title: "Gapapa, Namanya Juga Proses ✨",
+                apre_low_text: "Hari ini mungkin lagi ngablu atau sibuk banget, it's okay. Rebahan dulu, besok kita coba lagi dari nol.",
+                afterwork_tips: [
+                    "👟 Jalan santai keliling komplek bentar kek. Biar badan nggak kaku kayak kanebo kering.",
+                    "🎬 Netflix-an atau nonton YouTube rebahan guling-guling. Wajib hukumnya!",
+                    "📖 Jauhin hp bentar, baca buku atau bengong aesthetic juga boleh.",
+                    "🍽️ GoFood-in makanan favorit lo. Udah kerja keras masa nggak self-reward?",
+                    "🎧 Setel lagu jedag-jedug atau playlist galau lo sampe puas, nikmatin aja vibes-nya.",
+                    "🛀 Mandi air anget bos! Biar bau keringet plus beban hidupnya luntur semua."
+                ]
+            }
+        };
+
+        let currentLang = 'id';
+
+        function setLang(lang) {
+            currentLang = lang;
+            document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector(`.lang-btn[onclick="setLang('${lang}')"]`).classList.add('active');
+
+            // Translate Text elements
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if(dict[lang][key]) el.textContent = dict[lang][key];
+            });
+
+            // Translate Placeholders
+            document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+                const key = el.getAttribute('data-i18n-ph');
+                if(dict[lang][key]) el.placeholder = dict[lang][key];
+            });
+
+            // Re-render Dynamic Content
+            renderTasks();
+            if(views.checkout.classList.contains('active')) {
+                renderRecap();
+            }
+            if(views.history && views.history.classList.contains('active')) {
+                renderHistory();
+            }
+        }
+
+        // --- STATE & SETUP ---
+        let workInterval;
+        let lastReminderHour = 0;
+
+        function updateClockAndGreeting() {
+            const now = new Date();
+            const hours = now.getHours();
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            const seconds = now.getSeconds().toString().padStart(2, '0');
+            
+            const clockEls = document.querySelectorAll('.realtime-clock span');
+            clockEls.forEach(el => {
+                el.innerText = `${hours.toString().padStart(2, '0')}:${minutes}:${seconds}`;
+            });
+
+            let greetingKey = 'title_checkin_morning';
+            let icon = '☀️';
+            if (hours >= 12 && hours < 15) { greetingKey = 'title_checkin_afternoon'; icon = '🌞'; }
+            else if (hours >= 15 && hours < 18) { greetingKey = 'title_checkin_evening'; icon = '🌇'; }
+            else if (hours >= 18 || hours < 4) { greetingKey = 'title_checkin_night'; icon = '🌙'; }
+
+            const greetingEl = document.getElementById('checkin-greeting');
+            if (greetingEl && dict[currentLang] && dict[currentLang][greetingKey]) {
+                greetingEl.innerText = dict[currentLang][greetingKey] + ' ' + icon;
+            }
+        }
+        setInterval(updateClockAndGreeting, 1000);
+        setTimeout(updateClockAndGreeting, 0);
+
+        function startWorkTimer() {
+            if (!state.startTime) {
+                state.startTime = Date.now();
+                saveState();
+            }
+            if (workInterval) clearInterval(workInterval);
+            
+            let lastTickTime = Date.now();
+            
+            workInterval = setInterval(() => {
+                const now = Date.now();
+                const deltaMs = now - lastTickTime;
+                lastTickTime = now;
+
+                const totalPaused = getTotalPauseDuration(true);
+                const diff = Math.max(0, now - state.startTime - totalPaused);
+                
+                const hours = Math.floor(diff / 3600000);
+                const mins = Math.floor((diff % 3600000) / 60000);
+                const secs = Math.floor((diff % 60000) / 1000);
+                
+                const timerEl = document.getElementById('running-time');
+                if (timerEl) {
+                    timerEl.innerText = `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                }
+
+                let tasksUpdated = false;
+                state.tasks.forEach(t => {
+                    if (t.status === 'in_progress' && !state.isPaused) {
+                        if (!t.exactElapsedMs) {
+                            t.exactElapsedMs = (t.elapsedSeconds || 0) * 1000;
+                        }
+                        t.exactElapsedMs += deltaMs;
+                        t.elapsedSeconds = Math.floor(t.exactElapsedMs / 1000);
+                        tasksUpdated = true;
+                        
+                        const timerSpan = document.getElementById(`timer-display-${t.id}`);
+                        if (timerSpan) {
+                            const hrs = Math.floor(t.elapsedSeconds / 3600);
+                            const mns = Math.floor((t.elapsedSeconds % 3600) / 60);
+                            const scs = t.elapsedSeconds % 60;
+                            const elapsedStr = `${hrs.toString().padStart(2,'0')}:${mns.toString().padStart(2,'0')}:${scs.toString().padStart(2,'0')}`;
+                            timerSpan.innerHTML = `<i class="ri-time-line"></i> ${t.time ? elapsedStr + ' / ' + t.time : elapsedStr}`;
+                        }
+
+                        if (t.targetSeconds && t.elapsedSeconds >= t.targetSeconds && !t.alertShown) {
+                            t.alertShown = true;
+                            alert(currentLang === 'id' ? `Woy, waktu buat misi "${t.text}" udah abis nih! Kelar gak kelar kumpulin!` : `Target time for "${t.text}" is up!`);
+                        }
+                    }
+                });
+                if (tasksUpdated && secs % 5 === 0) saveState();
+                
+                if (hours > 0 && hours % 3 === 0 && lastReminderHour !== hours) {
+                    lastReminderHour = hours;
+                    alert(currentLang === 'id' ? `Buset dah ${hours} jam lu kerja nonstop. Napas dulu ngab, minum air putih napa biar ga dehidrasi!` : `You have been working for ${hours} hours. Don't forget to take a break, stretch, and drink some water!`);
+                }
+            }, 1000);
+        }
+
+        let state = {
+            startTime: null,
+            moodKey: '',
+            notes: '',
+            tasks: [],
+            pauseSessions: [],
+            isPaused: false,
+            pauseStart: null,
+            pauseReason: ''
+        };
+
+        function getTotalPauseDuration(upToNow = true) {
+            if (!state.pauseSessions) return 0;
+            let total = state.pauseSessions.reduce((acc, s) => acc + s.duration, 0);
+            if (upToNow && state.isPaused && state.pauseStart) {
+                total += (Date.now() - state.pauseStart);
+            }
+            return total;
+        }
+
+        function togglePause() {
+            if (!state.isPaused) {
+                const reason = prompt(dict[currentLang].prompt_pause_reason || "Reason for pause?") || dict[currentLang].pause_reason_default || "Break";
+                state.isPaused = true;
+                state.pauseStart = Date.now();
+                state.pauseReason = reason;
+                const btn = document.getElementById('btn-pause-work');
+                if(btn) {
+                    btn.innerHTML = `<i class="ri-play-circle-line"></i> <span data-i18n="btn_resume">${dict[currentLang].btn_resume || "Resume"}</span>`;
+                    btn.classList.add('btn-primary');
+                    btn.classList.remove('btn-secondary');
+                }
+                const timerEl = document.querySelector('.work-timer');
+                if(timerEl) timerEl.style.opacity = '0.5';
+                saveState();
+            } else {
+                const now = Date.now();
+                const duration = now - state.pauseStart;
+                state.pauseSessions = state.pauseSessions || [];
+                state.pauseSessions.push({
+                    start: state.pauseStart,
+                    end: now,
+                    duration: duration,
+                    reason: state.pauseReason
+                });
+                state.isPaused = false;
+                state.pauseStart = null;
+                state.pauseReason = '';
+                const btn = document.getElementById('btn-pause-work');
+                if(btn) {
+                    btn.innerHTML = `<i class="ri-pause-circle-line"></i> <span data-i18n="btn_pause">${dict[currentLang].btn_pause || "Pause"}</span>`;
+                    btn.classList.add('btn-secondary');
+                    btn.classList.remove('btn-primary');
+                }
+                const timerEl = document.querySelector('.work-timer');
+                if(timerEl) timerEl.style.opacity = '1';
+                saveState();
+            }
+        }
+
+        // Try to load state
+        const savedStateStr = localStorage.getItem('presensi_current_state');
+        if (savedStateStr) {
+            try {
+                const savedState = JSON.parse(savedStateStr);
+                const today = new Date().toDateString();
+                const savedDate = new Date(savedState.timestamp || 0).toDateString();
+                if (today === savedDate) {
+                    state = savedState;
+                } else {
+                    // Auto-finish previous day if it had tasks and wasn't ended
+                    if (savedState.tasks && savedState.tasks.length > 0 && savedState.startTime) {
+                        const st = savedState.startTime;
+                        const et = savedState.timestamp || st + (8 * 3600000);
+                        const diff = Math.max(0, et - st);
+                        const hours = Math.floor(diff / 3600000);
+                        const mins = Math.floor((diff % 3600000) / 60000);
+                        const durationStr = `${hours}j ${mins}m`;
+
+                        const sessionData = {
+                            date: new Date(savedState.timestamp || st).toISOString(),
+                            startTime: st,
+                            endTime: et,
+                            duration: durationStr,
+                            moodKey: savedState.moodKey,
+                            morningNotes: savedState.notes || '',
+                            eveningNotes: 'Auto-closed session.',
+                            tasks: savedState.tasks,
+                            pauseSessions: savedState.pauseSessions || []
+                        };
+                        let history = JSON.parse(localStorage.getItem('presensi_app_history') || '[]');
+                        history.unshift(sessionData);
+                        localStorage.setItem('presensi_app_history', JSON.stringify(history));
+                    }
+
+                    // Carry over pending tasks to today's state immediately
+                    const pendingTasks = savedState.tasks ? savedState.tasks.filter(t => t.status !== 'done') : [];
+                    if (pendingTasks.length > 0) {
+                        pendingTasks.forEach((t, i) => {
+                            state.tasks.push({
+                                id: Date.now() + i,
+                                text: t.text,
+                                status: 'todo',
+                                carriedOver: true
+                            });
+                        });
+                        // Save new state for today immediately so it persists across refreshes
+                        saveState();
+                    } else {
+                        localStorage.removeItem('presensi_current_state');
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function saveState() {
+            state.timestamp = Date.now();
+            const notesEl = document.getElementById('morning-notes');
+            if(notesEl) state.notes = notesEl.value;
+            localStorage.setItem('presensi_current_state', JSON.stringify(state));
+        }
+
+        const container = document.getElementById('app-container');
+        const views = {
+            checkin: document.getElementById('view-checkin'),
+            workspace: document.getElementById('view-workspace'),
+            checkout: document.getElementById('view-checkout'),
+            done: document.getElementById('view-done'),
+            history: document.getElementById('view-history')
+        };
+        const taskInput = document.getElementById('task-input');
+        const taskListContainer = document.getElementById('task-list-container');
+        const emptyState = document.getElementById('empty-state');
+
+        // Set Date
+        const dateOptions = { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' };
+        document.getElementById('current-date').innerText = new Date().toLocaleDateString(currentLang === 'id' ? 'id-ID' : 'en-US', dateOptions);
+
+        // Language Listener Update Date
+        const originalSetLang = setLang;
+        setLang = function(lang) {
+            originalSetLang(lang);
+            document.getElementById('current-date').innerText = new Date().toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US', dateOptions);
+        }
+
+        // --- CORE FUNCTIONS ---
+        function switchView(fromView, toView, modeClass = '') {
+            fromView.style.opacity = '0';
+            fromView.style.transform = 'translateY(-20px)';
+            
+            setTimeout(() => {
+                fromView.classList.remove('active');
+                
+                if (modeClass === 'workspace-mode') {
+                    document.body.classList.add('workspace-mode');
+                    container.classList.add('workspace-mode');
+                } else if(modeClass === 'clear') {
+                    document.body.classList.remove('workspace-mode');
+                    container.classList.remove('workspace-mode');
+                }
+
+                setTimeout(() => {
+                    toView.classList.add('active');
+                    toView.style.opacity = '0';
+                    toView.style.transform = 'translateY(20px)';
+                    
+                    void toView.offsetWidth; 
+                    
+                    toView.style.transition = 'all 0.6s cubic-bezier(0.16, 1, 0.3, 1)';
+                    toView.style.opacity = '1';
+                    toView.style.transform = 'translateY(0)';
+                }, 300);
+            }, 300); 
+        }
+
+        function selectMood(el, moodStr) {
+            document.querySelectorAll('.mood-card').forEach(c => c.classList.remove('selected'));
+            el.classList.add('selected');
+            state.moodKey = moodStr; 
+            saveState();
+        }
+
+        function getMoodText() {
+            const m = state.moodKey;
+            const lg = currentLang;
+            if(m==='energetic') return dict[lg].vibe_1;
+            if(m==='coffee') return dict[lg].vibe_2;
+            if(m==='zen') return dict[lg].vibe_3;
+            if(m==='tired') return dict[lg].vibe_4;
+            return m;
+        }
+
+        function enterWorkspace() {
+            if (!state.moodKey) {
+                alert(dict[currentLang].alert_mood);
+                return;
+            }
+            state.notes = document.getElementById('morning-notes').value;
+            saveState();
+            switchView(views.checkin, views.workspace, 'workspace-mode');
+            
+            startWorkTimer();
+            
+            renderTasks();
+            updateStats();
+            setTimeout(() => taskInput.focus(), 600);
+        }
+
+        function addTask(e) {
+            e.preventDefault();
+            const text = taskInput.value.trim();
+            const timeValInput = document.getElementById('task-time-val');
+            const timeUnitInput = document.getElementById('task-time-unit');
+            const timeVal = timeValInput ? timeValInput.value.trim() : '';
+            const timeUnit = timeUnitInput ? timeUnitInput.value : 'm';
+            if (!text) return;
+
+            let formattedTime = '';
+            let targetSeconds = 0;
+            if (timeVal && !isNaN(timeVal)) {
+                formattedTime = `${timeVal} ${timeUnit === 'h' ? dict[currentLang].unit_h : dict[currentLang].unit_m}`;
+                targetSeconds = timeUnit === 'h' ? parseInt(timeVal) * 3600 : parseInt(timeVal) * 60;
+            }
+
+            state.tasks.push({
+                id: Date.now(),
+                text: text,
+                time: formattedTime,
+                targetSeconds: targetSeconds,
+                elapsedSeconds: 0,
+                status: 'todo'
+            });
+
+            taskInput.value = '';
+            if (timeValInput) timeValInput.value = '';
+            renderTasks();
+            updateStats();
+            saveState();
+        }
+
+        function updateTaskStatus(id, newStatus) {
+            const task = state.tasks.find(t => t.id === id);
+            if (task) {
+                if (task.status === newStatus) {
+                    task.status = 'todo'; // toggle off
+                } else {
+                    task.status = newStatus;
+                }
+                renderTasks();
+                updateStats();
+                saveState();
+            }
+        }
+
+        function deleteTask(id) {
+            state.tasks = state.tasks.filter(t => t.id !== id);
+            renderTasks();
+            updateStats();
+            saveState();
+        }
+        function toggleTaskTimer(id) {
+            const task = state.tasks.find(t => t.id === id);
+            if (task) {
+                if (task.status === 'in_progress') {
+                    task.status = 'todo';
+                } else {
+                    state.tasks.forEach(t => {
+                        if (t.status === 'in_progress' && t.id !== id) {
+                            t.status = 'todo';
+                        }
+                    });
+                    task.status = 'in_progress';
+                    if (task.elapsedSeconds === undefined) task.elapsedSeconds = 0;
+                }
+                renderTasks();
+                saveState();
+            }
+        }
+
+        function saveTaskEdit(id, el) {
+            const task = state.tasks.find(t => t.id === id);
+            if (task) {
+                const newText = el.innerText.trim();
+                if (newText !== '') {
+                    task.text = newText;
+                    saveState();
+                } else {
+                    el.innerText = task.text;
+                }
+            }
+        }
+
+
+
+        function updateTasksOrderFromDOM() {
+            const carriedList = document.getElementById('carried-over-list');
+            const normalList = document.getElementById('task-list-container');
+            const newTasks = [];
+            
+            [...carriedList.querySelectorAll('.task-item')].forEach(li => {
+                const id = parseInt(li.dataset.id);
+                const task = state.tasks.find(t => t.id === id);
+                if(task) newTasks.push(task);
+            });
+            
+            [...normalList.querySelectorAll('.task-item')].forEach(li => {
+                const id = parseInt(li.dataset.id);
+                const task = state.tasks.find(t => t.id === id);
+                if(task) newTasks.push(task);
+            });
+            
+            state.tasks = newTasks;
+            saveState();
+        }
+
+        function renderTasks() {
+            const carriedOverContainer = document.getElementById('carried-over-container');
+            const carriedOverList = document.getElementById('carried-over-list');
+            
+            taskListContainer.innerHTML = '';
+            carriedOverList.innerHTML = '';
+            
+            if (state.tasks.length === 0) {
+                emptyState.style.display = 'block';
+                carriedOverContainer.style.display = 'none';
+                return;
+            }
+            
+            emptyState.style.display = 'none';
+            
+            const normalTasks = state.tasks.filter(t => !t.carriedOver);
+            const carriedTasks = state.tasks.filter(t => t.carriedOver);
+
+            if (carriedTasks.length > 0) {
+                carriedOverContainer.style.display = 'block';
+            } else {
+                carriedOverContainer.style.display = 'none';
+            }
+
+            state.tasks.forEach(task => {
+                const li = document.createElement('li');
+                li.className = `task-item status-${task.status}`;
+                li.dataset.id = task.id;
+                if (task.carriedOver) {
+                    li.style.background = 'rgba(245, 158, 11, 0.08)';
+                    li.style.borderColor = 'var(--accent-warning)';
+                }
+                
+                let extraMeta = '';
+                if (task.time || task.elapsedSeconds !== undefined && task.elapsedSeconds > 0 || task.status === 'in_progress') {
+                    let timerDisplay = task.time || '00:00:00';
+                    let elaps = task.elapsedSeconds || 0;
+                    
+                    if (elaps > 0 || task.status === 'in_progress') {
+                        const hrs = Math.floor(elaps / 3600);
+                        const mins = Math.floor((elaps % 3600) / 60);
+                        const secs = elaps % 60;
+                        const elapsedStr = `${hrs.toString().padStart(2,'0')}:${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+                        timerDisplay = task.time ? `${elapsedStr} / ${task.time}` : elapsedStr;
+                    }
+                    
+                    extraMeta += `<span id="timer-display-${task.id}" style="display: inline-flex; align-items: center; gap: 4px; background: var(--bg-element); border: 1px solid var(--border); padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; color: ${task.status === 'in_progress' ? 'var(--accent-primary)' : 'var(--text-muted)'}; margin-top: 6px;"><i class="ri-time-line"></i> ${timerDisplay}</span>`;
+                }
+
+                if (task.status === 'delayed') {
+                    extraMeta += `<span style="display: inline-flex; align-items: center; gap: 4px; color: var(--accent-warning); margin-top: 6px; font-size: 0.85rem;"><i class="ri-history-line"></i> ${dict[currentLang].snooze_meta}</span>`;
+                }
+                
+                if (extraMeta !== '') {
+                    extraMeta = `<div class="task-meta" style="gap: 8px;">${extraMeta}</div>`;
+                }
+
+                let actionBtns = '';
+                
+                if (task.status === 'in_progress') {
+                    actionBtns += `
+                        <button class="icon-btn play" onclick="toggleTaskTimer(${task.id})" title="Pause" style="background: var(--accent-primary); color: white; border-color: var(--accent-primary);">
+                            <i class="ri-pause-circle-line"></i>
+                        </button>
+                    `;
+                } else if (task.status !== 'done') {
+                    actionBtns += `
+                        <button class="icon-btn play" onclick="toggleTaskTimer(${task.id})" title="Mulai" style="color: var(--accent-primary);">
+                            <i class="ri-play-circle-line"></i>
+                        </button>
+                    `;
+                }
+
+                actionBtns += `
+                    <button class="icon-btn done" onclick="updateTaskStatus(${task.id}, 'done')" title="Mark Done">
+                        <i class="ri-check-line"></i>
+                    </button>
+                    <button class="icon-btn delay" onclick="updateTaskStatus(${task.id}, 'delayed')" title="Delay to Tomorrow">
+                        <i class="ri-history-fill"></i>
+                    </button>
+                    <button class="icon-btn delete" onclick="deleteTask(${task.id})" title="Delete">
+                        <i class="ri-close-line"></i>
+                    </button>
+                `;
+
+                li.innerHTML = `
+                    <i class="ri-drag-move-2-line drag-handle" title="Geser target"></i>
+                    <div class="task-content">
+                        <div class="task-text" contenteditable="${task.status !== 'done'}" spellcheck="false" 
+                             onblur="saveTaskEdit(${task.id}, this)" 
+                             onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}">${task.text}</div>
+                        ${extraMeta}
+                    </div>
+                    <div class="task-actions">
+                        ${actionBtns}
+                    </div>
+                `;
+                
+                if (task.carriedOver) {
+                    carriedOverList.appendChild(li);
+                } else {
+                    taskListContainer.appendChild(li);
+                }
+            });
+            
+            if (normalTasks.length === 0) {
+                taskListContainer.innerHTML = `<div style="text-align: center; padding: 20px 0; color: var(--text-muted); font-size: 0.95rem; font-style: italic;" data-i18n="empty_tasks">${dict[currentLang].empty_tasks}</div>`;
+            }
+        }
+
+        function updateStats() {
+            const total = state.tasks.length;
+            const doneCount = state.tasks.filter(t => t.status === 'done').length;
+            const delayedCount = state.tasks.filter(t => t.status === 'delayed').length;
+            
+            const pendingCount = total - doneCount; 
+
+            document.getElementById('stat-done').innerText = doneCount;
+            document.getElementById('stat-pending').innerText = pendingCount;
+
+            let percentArr = 0;
+            if (total > 0) {
+                percentArr = Math.round((doneCount / total) * 100);
+            }
+
+            document.getElementById('workspace-progress-text').innerText = `${percentArr}%`;
+            document.getElementById('workspace-progress-circle').style.background = `conic-gradient(var(--accent-primary) ${percentArr}%, var(--bg-element) ${percentArr}%)`;
+        }
+
+        function prepareCheckout() {
+            if (state.isPaused) {
+                togglePause();
+            }
+            switchView(views.workspace, views.checkout, 'workspace-mode'); 
+            renderRecap();
+            
+            if (workInterval) clearInterval(workInterval);
+            
+            const now = Date.now();
+            const st = state.startTime || now;
+            const totalPaused = getTotalPauseDuration(false);
+            const diff = Math.max(0, now - st - totalPaused);
+            const hours = Math.floor(diff / 3600000);
+            const mins = Math.floor((diff % 3600000) / 60000);
+            
+            const formatTime = (ts) => {
+                const d = new Date(ts);
+                return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+            };
+            
+            document.getElementById('recap-start-time').innerText = formatTime(st);
+            document.getElementById('recap-end-time').innerText = formatTime(now);
+            document.getElementById('recap-duration').innerText = `${hours}j ${mins}m`;
+        }
+
+        function renderRecap() {
+            const doneTasks = state.tasks.filter(t => t.status === 'done');
+            const total = state.tasks.length;
+            const doneCount = doneTasks.length;
+            const finalPercent = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+            
+            document.getElementById('final-score').innerText = `${finalPercent}%`;
+
+            // Appreciation Logic
+            const apreBox = document.getElementById('apre-box');
+            const apreTitle = document.getElementById('apre-title');
+            const apreText = document.getElementById('apre-text');
+            const apreIcon = document.getElementById('apre-icon');
+
+            if (finalPercent === 100 && total > 0) {
+                apreTitle.innerText = dict[currentLang].apre_100_title;
+                apreText.innerText = dict[currentLang].apre_100_text;
+                apreBox.style.borderColor = "rgba(16, 185, 129, 0.4)";
+                apreBox.style.background = "rgba(16, 185, 129, 0.08)";
+                apreTitle.style.color = "var(--accent-success)";
+                apreIcon.innerText = "🏆";
+            } else if (finalPercent >= 50) {
+                apreTitle.innerText = dict[currentLang].apre_50_title;
+                apreText.innerText = dict[currentLang].apre_50_text;
+                apreBox.style.borderColor = "rgba(79, 70, 229, 0.3)";
+                apreBox.style.background = "rgba(79, 70, 229, 0.05)";
+                apreTitle.style.color = "var(--accent-primary)";
+                apreIcon.innerText = "🔥";
+            } else {
+                apreTitle.innerText = dict[currentLang].apre_low_title;
+                apreText.innerText = dict[currentLang].apre_low_text;
+                apreBox.style.borderColor = "rgba(245, 158, 11, 0.3)";
+                apreBox.style.background = "rgba(245, 158, 11, 0.05)";
+                apreTitle.style.color = "var(--accent-warning)";
+                apreIcon.innerText = "🌱";
+            }
+
+            // Random Afterwork Tip
+            const tips = dict[currentLang].afterwork_tips;
+            const randomTip = tips[Math.floor(Math.random() * tips.length)];
+            document.getElementById('afterwork-suggestion').innerText = randomTip;
+
+            // Done List Render
+            const doneList = document.getElementById('recap-done-list');
+            doneList.innerHTML = '';
+            
+            // Pause Recap Logic
+            const pauseList = document.getElementById('recap-pause-list');
+            if (pauseList) {
+                pauseList.innerHTML = '';
+                if (!state.pauseSessions || state.pauseSessions.length === 0) {
+                    pauseList.innerHTML = `<div style="color: var(--text-muted); font-size: 0.95rem; font-style: italic;" data-i18n="empty_pause">${dict[currentLang].empty_pause}</div>`;
+                } else {
+                    let totalPauseMs = state.pauseSessions.reduce((acc, s) => acc + s.duration, 0);
+                    let pauseMins = Math.floor(totalPauseMs / 60000);
+                    pauseList.innerHTML = `<div style="margin-bottom: 12px; font-size: 0.95rem; color: var(--text-main);">Total: <b>${state.pauseSessions.length}x</b> istirahat (${pauseMins} menit)</div>`;
+                    let ul = document.createElement('ul');
+                    ul.className = 'task-list';
+                    ul.style.maxHeight = '200px';
+                    state.pauseSessions.forEach(s => {
+                        let dMins = Math.max(1, Math.floor(s.duration / 60000));
+                        ul.innerHTML += `
+                            <li class="task-item" style="padding: 12px; margin-bottom: 8px;">
+                                <div class="task-content">
+                                    <div class="task-text" style="color: var(--text-main); font-size: 0.95rem;">${s.reason}</div>
+                                    <div class="task-meta"><i class="ri-time-line"></i> ${dMins} menit</div>
+                                </div>
+                            </li>
+                        `;
+                    });
+                    pauseList.appendChild(ul);
+                }
+            }
+            
+            if (doneTasks.length === 0) {
+                doneList.innerHTML = `<li style="color: var(--text-muted); font-size: 0.95rem; font-style: italic;">${dict[currentLang].empty_done}</li>`;
+            } else {
+                doneTasks.forEach(t => {
+                    doneList.innerHTML += `
+                        <li class="task-item" style="padding: 16px; background: rgba(16, 185, 129, 0.05); border-color: rgba(16, 185, 129, 0.2); margin-bottom: 8px;">
+                            <div class="task-content">
+                                <div class="task-text" style="color: var(--text-muted); text-decoration: line-through;">${t.text}</div>
+                            </div>
+                            <i class="ri-checkbox-circle-fill" style="color: var(--accent-success); font-size: 1.5rem;"></i>
+                        </li>
+                    `;
+                });
+            }
+
+            // Suggestions Besok
+            const delayedOrTodo = state.tasks.filter(t => t.status !== 'done');
+            const suggestionsList = document.getElementById('suggestions-list');
+            suggestionsList.innerHTML = '';
+
+            if (delayedOrTodo.length === 0) {
+                suggestionsList.innerHTML = `
+                    <div class="suggestion-item">
+                        <i class="ri-sparkling-fill" style="color: var(--accent-primary);"></i>
+                        <div>
+                            <div style="font-weight: 600; color: var(--text-main); font-size: 1.05rem;">${dict[currentLang].slate_title}</div>
+                            <div style="font-size: 0.95rem; color: var(--text-muted); margin-top:2px;">${dict[currentLang].slate_desc}</div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                let introHtml = `<div style="color: var(--text-muted); font-size: 1rem; margin-bottom: 16px; line-height: 1.5;">${dict[currentLang].besok_intro}</div>`;
+                suggestionsList.innerHTML = introHtml;
+                
+                delayedOrTodo.forEach((t, i) => {
+                    // Convert index to A, B, C...
+                    const letter = String.fromCharCode(65 + i); 
+                    suggestionsList.innerHTML += `
+                        <div class="suggestion-item" style="padding: 12px 16px; background: var(--bg-element); border-radius: var(--radius-sm); border-left: 4px solid var(--accent-primary); margin-bottom: 10px;">
+                            <div style="font-weight: 600; color: var(--text-main); font-size: 1.05rem;">
+                                <span style="display:inline-block; width:24px; color:var(--accent-primary);">${letter}.</span> ${t.text}
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+        }
+
+        function finishDay() {
+            const eveningNotes = document.getElementById('evening-notes').value;
+            
+            const now = Date.now();
+            const st = state.startTime || now;
+            const totalPaused = getTotalPauseDuration(false);
+            const diff = Math.max(0, now - st - totalPaused);
+            const hours = Math.floor(diff / 3600000);
+            const mins = Math.floor((diff % 3600000) / 60000);
+            const durationStr = `${hours}j ${mins}m`;
+            
+            const sessionData = {
+                date: new Date().toISOString(),
+                startTime: st,
+                endTime: now,
+                duration: durationStr,
+                moodKey: state.moodKey,
+                morningNotes: document.getElementById('morning-notes').value,
+                eveningNotes: eveningNotes,
+                tasks: state.tasks,
+                pauseSessions: state.pauseSessions || []
+            };
+            
+            let history = JSON.parse(localStorage.getItem('presensi_app_history') || '[]');
+            history.unshift(sessionData); // Add to beginning
+            localStorage.setItem('presensi_app_history', JSON.stringify(history));
+
+            // Clear current state since day is finished
+            localStorage.removeItem('presensi_current_state');
+            
+            // Reset state
+            state = { startTime: null, moodKey: '', notes: '', tasks: [], pauseSessions: [], isPaused: false, pauseStart: null, pauseReason: '' };
+
+            switchView(views.checkout, views.done, 'clear'); 
+        }
+
+        let historyActiveFromView = views.checkin;
+        let historyActiveFromMode = '';
+
+        function openHistory(from = 'checkin') {
+            if (from === 'workspace') {
+                historyActiveFromView = views.workspace;
+                historyActiveFromMode = 'workspace-mode';
+                switchView(views.workspace, views.history, 'clear');
+            } else {
+                historyActiveFromView = views.checkin;
+                historyActiveFromMode = '';
+                switchView(views.checkin, views.history, 'clear');
+            }
+            renderHistory();
+        }
+
+        function closeHistory() {
+            switchView(views.history, historyActiveFromView, historyActiveFromMode);
+        }
+
+        function clearHistory() {
+            if(confirm(currentLang === 'id' ? 'Hapus semua riwayat?' : 'Clear all history?')) {
+                localStorage.removeItem('presensi_app_history');
+                renderHistory();
+            }
+        }
+
+        function renderHistory() {
+            const historyListContainer = document.getElementById('history-list-container');
+            const historyEmpty = document.getElementById('history-empty');
+            
+            let history = JSON.parse(localStorage.getItem('presensi_app_history') || '[]');
+            
+            if (history.length === 0) {
+                historyListContainer.style.display = 'none';
+                historyEmpty.style.display = 'block';
+                return;
+            }
+            
+            historyListContainer.style.display = 'flex';
+            historyEmpty.style.display = 'none';
+            historyListContainer.innerHTML = '';
+            
+            history.forEach(session => {
+                const dateObj = new Date(session.date);
+                const dateStr = dateObj.toLocaleDateString(currentLang === 'id' ? 'id-ID' : 'en-US', dateOptions);
+                
+                const pendingTasks = session.tasks.filter(t => t.status !== 'done');
+                const doneCount = session.tasks.filter(t => t.status === 'done').length;
+                const totalCount = session.tasks.length;
+                const percent = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+                
+                let timingHtml = '';
+                if (session.startTime && session.endTime && session.duration) {
+                    const st = new Date(session.startTime);
+                    const et = new Date(session.endTime);
+                    const stStr = `${st.getHours().toString().padStart(2,'0')}:${st.getMinutes().toString().padStart(2,'0')}`;
+                    const etStr = `${et.getHours().toString().padStart(2,'0')}:${et.getMinutes().toString().padStart(2,'0')}`;
+                    
+                    let pauseHtml = '';
+                    if (session.pauseSessions && session.pauseSessions.length > 0) {
+                        let totalPauseMs = session.pauseSessions.reduce((acc, s) => acc + s.duration, 0);
+                        let pauseMins = Math.floor(totalPauseMs / 60000);
+                        pauseHtml = `<div style="flex: 1; min-width: 80px;"><i class="ri-cup-line" style="color: var(--accent-warning);"></i> Jeda: <b style="color: var(--accent-warning);">${session.pauseSessions.length}x (${pauseMins}m)</b></div>`;
+                    }
+                    
+                    timingHtml = `
+                    <div style="display: flex; gap: 16px; margin-bottom: 12px; font-size: 0.85rem; background: var(--bg-element); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); flex-wrap: wrap;">
+                        <div style="flex: 1; min-width: 80px;"><i class="ri-play-circle-line" style="color: var(--text-muted);"></i> Mulai: <b style="color: var(--text-main);">${stStr}</b></div>
+                        <div style="flex: 1; min-width: 80px;"><i class="ri-stop-circle-line" style="color: var(--text-muted);"></i> Selesai: <b style="color: var(--text-main);">${etStr}</b></div>
+                        <div style="flex: 1; min-width: 80px;"><i class="ri-timer-line" style="color: var(--accent-primary);"></i> Durasi: <b style="color: var(--accent-primary);">${session.duration}</b></div>
+                        ${pauseHtml}
+                    </div>`;
+                }
+
+                let pendingHtml = '';
+                if (pendingTasks.length > 0) {
+                    pendingHtml = `
+                    <div style="margin-bottom: 12px; background: rgba(245, 158, 11, 0.05); padding: 12px; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.2);">
+                        <div style="font-size: 0.8rem; color: var(--accent-warning); font-weight: 600; margin-bottom: 8px;">${dict[currentLang].lbl_tasks_pending}</div>
+                        <ul style="list-style: none; padding: 0; margin: 0;">
+                            ${pendingTasks.map(t => `<li style="font-size: 0.95rem; color: var(--text-main); margin-bottom: 6px; display: flex; align-items: flex-start; gap: 8px;"><i class="ri-checkbox-blank-circle-line" style="color: var(--accent-warning); margin-top: 2px; font-size: 0.9rem;"></i> <span>${t.text}</span></li>`).join('')}
+                        </ul>
+                    </div>`;
+                }
+                
+                let moodEmoji = '🚀';
+                if(session.moodKey === 'coffee') moodEmoji = '☕';
+                if(session.moodKey === 'zen') moodEmoji = '🧘‍♂️';
+                if(session.moodKey === 'tired') moodEmoji = '🫠';
+                
+                const item = document.createElement('div');
+                item.className = 'recap-box';
+                item.style.padding = '20px';
+                item.style.marginBottom = '0';
+                
+                item.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 12px;">
+                        <div style="font-weight: 600; font-size: 1.1rem; color: var(--text-main);">${dateStr}</div>
+                        <div style="font-size: 1.5rem;" title="Mood">${moodEmoji}</div>
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+                        <div>
+                            <div style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600; margin-bottom: 4px;">${dict[currentLang].lbl_tasks_done}</div>
+                            <div style="font-size: 1.2rem; font-weight: 700; color: var(--accent-primary);">${doneCount}/${totalCount} <span style="font-size: 0.9rem; color: var(--text-muted);">(${percent}%)</span></div>
+                        </div>
+                    </div>
+                    
+                    ${timingHtml}
+                    ${pendingHtml}
+                    
+                    ${session.morningNotes ? `
+                    <div style="margin-bottom: 12px; background: var(--bg-element); padding: 12px; border-radius: var(--radius-sm);">
+                        <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600; margin-bottom: 4px;">${dict[currentLang].lbl_morning}</div>
+                        <div style="font-size: 0.95rem; color: var(--text-main); line-height: 1.4; white-space: pre-wrap;">${session.morningNotes}</div>
+                    </div>` : ''}
+                    
+                    ${session.eveningNotes ? `
+                    <div style="background: var(--bg-element); padding: 12px; border-radius: var(--radius-sm);">
+                        <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600; margin-bottom: 4px;">${dict[currentLang].lbl_evening}</div>
+                        <div style="font-size: 0.95rem; color: var(--text-main); line-height: 1.4; white-space: pre-wrap;">${session.eveningNotes}</div>
+                    </div>` : ''}
+                `;
+                
+                historyListContainer.appendChild(item);
+            });
+        }
+
+        document.getElementById('morning-notes').addEventListener('input', saveState);
+
+        let sortableNormal, sortableCarried;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            // Initialize SortableJS for smooth drag and drop
+            const normalListEl = document.getElementById('task-list-container');
+            if (normalListEl) {
+                sortableNormal = new Sortable(normalListEl, {
+                    handle: '.drag-handle',
+                    animation: 250,
+                    ghostClass: 'sortable-ghost',
+                    easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+                    onEnd: function (evt) {
+                        updateTasksOrderFromDOM();
+                    }
+                });
+            }
+
+            const carriedListEl = document.getElementById('carried-over-list');
+            if (carriedListEl) {
+                sortableCarried = new Sortable(carriedListEl, {
+                    handle: '.drag-handle',
+                    animation: 250,
+                    ghostClass: 'sortable-ghost',
+                    easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+                    onEnd: function (evt) {
+                        updateTasksOrderFromDOM();
+                    }
+                });
+            }
+
+            // Check if we need to carry over pending tasks from history
+            let history = JSON.parse(localStorage.getItem('presensi_app_history') || '[]');
+            
+            if (history.length > 0) {
+                const lastSession = history[0];
+                let newCarriedOver = false;
+                
+                if (lastSession.tasks) {
+                    lastSession.tasks.forEach((t, i) => {
+                        if (t.status !== 'done') {
+                            const textKey = t.text.trim().toLowerCase();
+                            const exists = state.tasks.some(existing => existing.text.trim().toLowerCase() === textKey);
+                            if (!exists) {
+                                state.tasks.push({
+                                    id: Date.now() + i, // Make sure IDs are unique
+                                    text: t.text,
+                                    status: 'todo',
+                                    carriedOver: true
+                                });
+                                newCarriedOver = true;
+                            }
+                        }
+                    });
+                }
+                
+                if (newCarriedOver) {
+                    saveState();
+                }
+            }
+
+            // Display Analysis from Last Session
+            // Re-fetch history in case it was updated by auto-close logic above
+            history = JSON.parse(localStorage.getItem('presensi_app_history') || '[]');
+            if (history.length > 0) {
+                const lastSession = history[0];
+                const doneTasks = lastSession.tasks.filter(t => t.status === 'done');
+                const totalTasks = lastSession.tasks.length;
+                const doneCount = doneTasks.length;
+                
+                let diffMs = 0;
+                if (lastSession.startTime && lastSession.endTime) {
+                    let pauseMs = 0;
+                    if (lastSession.pauseSessions) {
+                        pauseMs = lastSession.pauseSessions.reduce((acc, s) => acc + s.duration, 0);
+                    }
+                    diffMs = Math.max(0, new Date(lastSession.endTime).getTime() - new Date(lastSession.startTime).getTime() - pauseMs);
+                } else if (lastSession.duration) {
+                    const match = lastSession.duration.match(/(\d+)j\s*(\d+)m/);
+                    if (match) {
+                        diffMs = (parseInt(match[1]) * 60 + parseInt(match[2])) * 60000;
+                    }
+                }
+
+                const totalMins = Math.floor(diffMs / 60000);
+                const avgMins = doneCount > 0 ? Math.floor(totalMins / doneCount) : 0;
+                const durHours = Math.floor(totalMins / 60);
+                const durMins = totalMins % 60;
+                
+                const analysisContainer = document.getElementById('yesterday-analysis');
+                const durEl = document.getElementById('analysis-duration');
+                const taskEl = document.getElementById('analysis-tasks');
+                const sugEl = document.getElementById('analysis-suggestion');
+                
+                if (analysisContainer && durEl && taskEl && sugEl) {
+                    analysisContainer.style.display = 'block';
+                    durEl.innerText = `${durHours}j ${durMins}m`;
+                    taskEl.innerText = `${doneCount} / ${totalTasks}`;
+                    
+                    let suggestion = "";
+                    if (doneCount === 0) {
+                        suggestion = currentLang === 'id' ? "Sesi sebelumnya nggak ada task yang kelar nih. Hari ini coba fokus satu persatu ya, mulai dari yang paling gampang!" : "No tasks completed last session. Try focusing on one small task at a time today!";
+                    } else if (avgMins > 120) {
+                        suggestion = currentLang === 'id' ? `Rata-rata lo ngerjain 1 task butuh ${Math.round(avgMins/60)} jam. Coba pecah task besar jadi lebih kecil biar kerasa progressnya.` : `It took you ${Math.round(avgMins/60)} hours per task on average. Break down large tasks into smaller, manageable chunks.`;
+                    } else if (avgMins < 15 && doneCount > 5) {
+                        suggestion = currentLang === 'id' ? `Rata-rata 1 task cuma ${avgMins} menit. Ngebut banget! Jangan lupa cek detail kerjaannya biar nggak ada yang miss.` : `Averaging ${avgMins} mins per task! You are super fast, just make sure to double check your details.`;
+                    } else {
+                        const percent = totalTasks > 0 ? Math.round((doneCount / totalTasks) * 100) : 0;
+                        if (percent === 100) {
+                            suggestion = currentLang === 'id' ? `Rata-rata 1 task butuh ${avgMins} menit dan semua kelar. Ritme kerja lo udah pas banget, pertahankan!` : `Averaging ${avgMins} mins per task with a 100% completion rate. Your workflow is perfectly balanced, keep it up!`;
+                        } else {
+                            suggestion = currentLang === 'id' ? `Rata-rata 1 task butuh ${avgMins} menit. Masih ada yang sisa dari kemarin, prioritasin sisaan itu di awal hari ini.` : `Averaging ${avgMins} mins per task. Tackle those remaining carry-over tasks first thing today.`;
+                        }
+                    }
+                    sugEl.innerText = suggestion;
+                }
+            }
+
+            if (state.moodKey) {
+                document.querySelectorAll('.mood-card').forEach(c => c.classList.remove('selected'));
+                const moodEl = document.querySelector(`.mood-card[onclick*="'${state.moodKey}'"]`);
+                if (moodEl) moodEl.classList.add('selected');
+            }
+            if (state.notes) {
+                document.getElementById('morning-notes').value = state.notes;
+            }
+            if (state.moodKey && state.tasks && state.tasks.length > 0) {
+                switchView(views.checkin, views.workspace, 'workspace-mode');
+                if (state.isPaused) {
+                    const btn = document.getElementById('btn-pause-work');
+                    if(btn) {
+                        btn.innerHTML = `<i class="ri-play-circle-line"></i> <span data-i18n="btn_resume">${dict[currentLang].btn_resume || "Resume"}</span>`;
+                        btn.classList.add('btn-primary');
+                        btn.classList.remove('btn-secondary');
+                    }
+                    const timerEl = document.querySelector('.work-timer');
+                    if(timerEl) timerEl.style.opacity = '0.5';
+                }
+                if (state.startTime) startWorkTimer();
+                renderTasks();
+                updateStats();
+            }
+        });
+
+        // Init Translations
+        setLang('id');
+
+        // Service Worker Registration for PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registration successful with scope: ', registration.scope);
+                    })
+                    .catch(error => {
+                        console.log('ServiceWorker registration failed: ', error);
+                    });
+            });
+        }
+
+    </script>
+</body>
+</html>
